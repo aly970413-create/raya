@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Google AI Studio App</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      (function() {
+        const originalWindow = window;
+        const shadowWindow = {};
+        
+        const proxy = new Proxy(originalWindow, {
+          get(target, prop) {
+            if (prop === 'global' || prop === 'globalThis') return proxy;
+            if (prop in shadowWindow) return shadowWindow[prop];
+            const val = target[prop];
+            if (typeof val === 'function' && !/^[A-Z]/.test(prop)) {
+              return val.bind(target);
+            }
+            return val;
+          },
+          set(target, prop, value) {
+            try {
+              target[prop] = value;
+            } catch (e) {
+              shadowWindow[prop] = value;
+            }
+            return true;
+          },
+          has(target, prop) {
+            return prop in shadowWindow || prop in target;
+          }
+        });
+
+        window.global = proxy;
+        window.globalThis = proxy;
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
